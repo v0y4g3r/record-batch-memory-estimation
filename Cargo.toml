@@ -14,3 +14,11 @@ path = "src/bin/estimate.rs"
 [dependencies]
 arrow = "57.1"
 arrow-ipc = "57.1"
+rand = "0.8"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "memory_size_benchmark"
+harness = false

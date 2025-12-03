@@ -19,7 +19,7 @@ fn create_record_batch(num_columns: usize, num_rows: usize) -> RecordBatch {
             DataType::Utf8,
             false,
         ));
-        
+
         let string_values: Vec<String> = (0..num_rows)
             .map(|j| format!("string_value_{}_{}", i, j))
             .collect();
@@ -29,15 +29,9 @@ fn create_record_batch(num_columns: usize, num_rows: usize) -> RecordBatch {
 
     // Create i64 columns
     for i in 0..num_int_cols {
-        fields.push(Field::new(
-            format!("int_col_{}", i),
-            DataType::Int64,
-            false,
-        ));
-        
-        let int_values: Vec<i64> = (0..num_rows)
-            .map(|j| (i * num_rows + j) as i64)
-            .collect();
+        fields.push(Field::new(format!("int_col_{}", i), DataType::Int64, false));
+
+        let int_values: Vec<i64> = (0..num_rows).map(|j| (i * num_rows + j) as i64).collect();
         let int_array = Int64Array::from(int_values);
         columns.push(Arc::new(int_array) as ArrayRef);
     }
@@ -46,7 +40,10 @@ fn create_record_batch(num_columns: usize, num_rows: usize) -> RecordBatch {
     RecordBatch::try_new(Arc::new(schema), columns).expect("Failed to create RecordBatch")
 }
 
-fn serialize_to_ipc(batch: &RecordBatch, file_path: &str) -> Result<(), Box<dyn std::error::Error>> {
+fn serialize_to_ipc(
+    batch: &RecordBatch,
+    file_path: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
     let file = File::create(file_path)?;
     let mut writer = FileWriter::try_new(file, &batch.schema())?;
     writer.write(batch)?;
@@ -64,11 +61,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for num_columns in column_counts {
         println!("Creating RecordBatch with {} columns...", num_columns);
         let batch = create_record_batch(num_columns, num_rows);
-        
+
         let file_path = format!("./assets/record_batch_{}_columns.arrow", num_columns);
         println!("Serializing to {}...", file_path);
         serialize_to_ipc(&batch, &file_path)?;
-        println!("Successfully serialized {} columns to {}", num_columns, file_path);
+        println!(
+            "Successfully serialized {} columns to {}",
+            num_columns, file_path
+        );
     }
 
     println!("All record batches serialized successfully!");
