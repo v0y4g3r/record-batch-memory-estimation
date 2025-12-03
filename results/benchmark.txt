@@ -1,0 +1,51 @@
+record_batch_10_columns/estimate_memory_usage_by_slice
+                        time:   [540.07 ns 540.40 ns 540.80 ns]
+                        change: [+0.6713% +1.0095% +1.3299%] (p = 0.00 < 0.05)
+                        Change within noise threshold.
+record_batch_10_columns/estimate_memory_usage_by_buffer
+                        time:   [13.502 ns 13.678 ns 13.923 ns]
+                        change: [+3.2405% +4.8097% +6.7827%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+Found 3 outliers among 100 measurements (3.00%)
+  3 (3.00%) high severe
+
+record_batch_20_columns/estimate_memory_usage_by_slice
+                        time:   [1.0595 µs 1.0640 µs 1.0705 µs]
+                        change: [+2.8175% +4.4011% +6.2427%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+Found 7 outliers among 100 measurements (7.00%)
+  7 (7.00%) high severe
+record_batch_20_columns/estimate_memory_usage_by_buffer
+                        time:   [22.638 ns 22.650 ns 22.662 ns]
+                        change: [-1.5114% -1.0509% -0.6423%] (p = 0.00 < 0.05)
+                        Change within noise threshold.
+Found 8 outliers among 100 measurements (8.00%)
+  6 (6.00%) high mild
+  2 (2.00%) high severe
+
+record_batch_50_columns/estimate_memory_usage_by_slice
+                        time:   [2.6283 µs 2.6300 µs 2.6319 µs]
+                        change: [+0.8690% +0.9969% +1.1118%] (p = 0.00 < 0.05)
+                        Change within noise threshold.
+Found 2 outliers among 100 measurements (2.00%)
+  2 (2.00%) high severe
+record_batch_50_columns/estimate_memory_usage_by_buffer
+                        time:   [61.005 ns 62.233 ns 63.770 ns]
+                        change: [+12.803% +13.749% +14.945%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+Found 17 outliers among 100 measurements (17.00%)
+  12 (12.00%) low severe
+  2 (2.00%) high mild
+  3 (3.00%) high severe
+
+record_batch_100_columns/estimate_memory_usage_by_slice
+                        time:   [5.2940 µs 5.3003 µs 5.3065 µs]
+                        change: [-10.209% -7.6444% -5.1868%] (p = 0.00 < 0.05)
+                        Performance has improved.
+record_batch_100_columns/estimate_memory_usage_by_buffer
+                        time:   [112.14 ns 112.93 ns 113.78 ns]
+                        change: [-1.0964% -0.4868% +0.1334%] (p = 0.14 > 0.05)
+                        No change in performance detected.
+Found 2 outliers among 100 measurements (2.00%)
+  2 (2.00%) high severe
+

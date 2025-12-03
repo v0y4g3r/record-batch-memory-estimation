@@ -1,69 +1,98 @@
-//! Benchmark to compare performance of two memory size calculation methods:
-//! 1. `Array::get_buffer_memory_size()` - Direct method on Array trait
-//! 2. `array.to_data().get_slice_memory_size().unwrap()` - Via ArrayData conversion
+//! Benchmark to compare performance of two memory size estimation methods:
+//! 1. `estimate_memory_usage` - Uses `Array::get_buffer_memory_size()`
+//! 2. `estimate_memory_usage_by_slice` - Uses `array.to_data().get_slice_memory_size()`
 //!
-//! Tests both Int64 and String (Utf8) arrays across various sizes to understand
-//! the performance characteristics of each method.
+//! Tests record batches with random data types across different column counts
+//! to understand the performance characteristics of each method.
 
-use arrow::array::{ArrayRef, Int64Array, StringArray};
+use arrow::array::{ArrayRef, Float64Array, Int32Array, Int64Array, StringArray};
+use arrow::datatypes::{DataType, Field, Schema};
+use arrow::record_batch::RecordBatch;
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use record_batch_mem_estimation::{estimate_memory_usage, estimate_memory_usage_by_slice};
+use rand::Rng;
 use std::sync::Arc;
 
-fn create_int64_array(size: usize) -> ArrayRef {
-    let values: Vec<i64> = (0..size).map(|i| i as i64).collect();
-    Arc::new(Int64Array::from(values)) as ArrayRef
+fn create_record_batch(num_columns: usize, num_rows: usize) -> RecordBatch {
+    let mut rng = rand::thread_rng();
+    let mut fields = Vec::new();
+    let mut columns: Vec<ArrayRef> = Vec::new();
+
+    // Define data types to randomly choose from
+    let data_types = vec![
+        DataType::Int32,
+        DataType::Int64,
+        DataType::Float64,
+        DataType::Utf8,
+    ];
+
+    for i in 0..num_columns {
+        // Randomly select a data type
+        let data_type = data_types[rng.gen_range(0..data_types.len())].clone();
+
+        let field_name = format!("col_{}_{:?}", i, data_type);
+        fields.push(Field::new(field_name, data_type.clone(), false));
+
+        // Generate data based on the selected type
+        match data_type {
+            DataType::Int32 => {
+                let values: Vec<i32> = (0..num_rows)
+                    .map(|_| rng.gen_range(-1_000_000..1_000_000))
+                    .collect();
+                columns.push(Arc::new(Int32Array::from(values)) as ArrayRef);
+            }
+            DataType::Int64 => {
+                let values: Vec<i64> = (0..num_rows)
+                    .map(|_| rng.gen_range(-1_000_000_000..1_000_000_000))
+                    .collect();
+                columns.push(Arc::new(Int64Array::from(values)) as ArrayRef);
+            }
+            DataType::Float64 => {
+                let values: Vec<f64> = (0..num_rows)
+                    .map(|_| rng.gen_range(-1000.0..1000.0))
+                    .collect();
+                columns.push(Arc::new(Float64Array::from(values)) as ArrayRef);
+            }
+            DataType::Utf8 => {
+                let values: Vec<String> = (0..num_rows)
+                    .map(|j| format!("string_value_{}_{}", i, j))
+                    .collect();
+                columns.push(Arc::new(StringArray::from(values)) as ArrayRef);
+            }
+            _ => panic!("Unsupported data type"),
+        }
+    }
+
+    let schema = Schema::new(fields);
+    RecordBatch::try_new(Arc::new(schema), columns).expect("Failed to create RecordBatch")
 }
 
-fn create_string_array(size: usize) -> ArrayRef {
-    let values: Vec<String> = (0..size)
-        .map(|i| format!("string_value_{}_with_some_padding", i))
-        .collect();
-    Arc::new(StringArray::from(values)) as ArrayRef
-}
+fn benchmark_estimation_methods(c: &mut Criterion) {
+    let column_counts = vec![10, 20, 50, 100];
+    let num_rows = 10_000; // Fixed row count for consistent benchmarking
 
-fn benchmark_comparison_int64(c: &mut Criterion) {
-    let sizes = vec![100, 1_000, 10_000, 100_000, 1_000_000];
+    for &num_columns in &column_counts {
+        let batch = create_record_batch(num_columns, num_rows);
+        let batches = vec![batch];
 
-    for size in sizes {
-        let array = create_int64_array(size);
+        let mut group = c.benchmark_group(&format!("record_batch_{}_columns", num_columns));
+        group.sample_size(100); // Increase sample size for more accurate results
 
-        let mut group = c.benchmark_group(&format!("comparison_int64_{}", size));
-
-        group.bench_function("get_buffer_memory_size", |b| {
-            b.iter(|| black_box(array.get_buffer_memory_size()))
+        group.bench_function("estimate_memory_usage_by_slice", |b| {
+            b.iter(|| {
+                black_box(estimate_memory_usage_by_slice(black_box(&batches)))
+            })
         });
 
-        group.bench_function("get_slice_memory_size", |b| {
-            b.iter(|| black_box(array.to_data().get_slice_memory_size().unwrap()))
+        group.bench_function("estimate_memory_usage_by_buffer", |b| {
+            b.iter(|| {
+                black_box(estimate_memory_usage(black_box(&batches)))
+            })
         });
 
         group.finish();
     }
 }
 
-fn benchmark_comparison_string(c: &mut Criterion) {
-    let sizes = vec![100, 1_000, 10_000, 100_000];
-
-    for size in sizes {
-        let array = create_string_array(size);
-
-        let mut group = c.benchmark_group(&format!("comparison_string_{}", size));
-
-        group.bench_function("get_buffer_memory_size", |b| {
-            b.iter(|| black_box(array.get_buffer_memory_size()))
-        });
-
-        group.bench_function("get_slice_memory_size", |b| {
-            b.iter(|| black_box(array.to_data().get_slice_memory_size().unwrap()))
-        });
-
-        group.finish();
-    }
-}
-
-criterion_group!(
-    benches,
-    benchmark_comparison_int64,
-    benchmark_comparison_string
-);
+criterion_group!(benches, benchmark_estimation_methods);
 criterion_main!(benches);

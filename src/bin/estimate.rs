@@ -4,56 +4,11 @@ use arrow::record_batch::RecordBatch;
 use arrow_ipc::reader::FileReader;
 use arrow_ipc::writer::FileWriter;
 use rand::Rng;
+use record_batch_mem_estimation::{estimate_memory_usage, estimate_memory_usage_by_slice};
 use std::fs::File;
 use std::io::BufReader;
 use std::process;
 use std::sync::Arc;
-
-fn estimate_memory_usage_by_slice(batches: &[RecordBatch]) -> usize {
-    let mut total_bytes = 0;
-
-    for batch in batches {
-        for column in batch.columns() {
-            let array = column.as_ref();
-            total_bytes += array.to_data().get_slice_memory_size().unwrap();
-
-            // Add overhead for the array structure itself (metadata, vtable, etc.)
-            // Rough estimate: ~100 bytes per array for the Array struct overhead
-            total_bytes += 100;
-        }
-    }
-
-    // Add schema overhead (field names, types, metadata)
-    total_bytes += batches[0].schema().fields().len() * 64;
-    // Add RecordBatch structure overhead
-    total_bytes += 128;
-    total_bytes
-}
-
-fn estimate_memory_usage(batches: &[RecordBatch]) -> usize {
-    let mut total_bytes = 0;
-
-    for batch in batches {
-        for column in batch.columns() {
-            let array = column.as_ref();
-            // Use Arrow's built-in buffer memory size calculation
-            // This includes all buffers: data, null bitmaps, offsets (for variable-length types)
-            total_bytes += array.get_buffer_memory_size();
-
-            // Add overhead for the array structure itself (metadata, vtable, etc.)
-            // Rough estimate: ~100 bytes per array for the Array struct overhead
-            total_bytes += 100;
-        }
-    }
-
-    // Add schema overhead (field names, types, metadata)
-    total_bytes += batches[0].schema().fields().len() * 64;
-
-    // Add RecordBatch structure overhead
-    total_bytes += 128;
-
-    total_bytes
-}
 
 fn create_record_batch(num_columns: usize, num_rows: usize) -> RecordBatch {
     let mut rng = rand::thread_rng();
