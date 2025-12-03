@@ -1,0 +1,16 @@
+[package]
+name = "record-batch-mem-estimation"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "serialize"
+path = "src/bin/serialize.rs"
+
+[[bin]]
+name = "estimate"
+path = "src/bin/estimate.rs"
+
+[dependencies]
+arrow = "57.1"
+arrow-ipc = "57.1"
