@@ -174,7 +174,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all("./assets")?;
 
     let column_counts = vec![10, 20, 50, 100];
-    let row_counts = vec![1_000, 10_000, 50_000];
+    let row_counts = vec![1_000, 10_000, 50_000, 100_000];
 
     // ===== Phase 1: Generate and Serialize =====
     println!("\n=== Phase 1: Generating and Serializing Record Batches ===\n");
@@ -207,7 +207,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let base_rss = get_rss_from_smaps()?;
 
         let mut total_batches = vec![];
-        for i in 0..100 {
+        for _ in 0..100 {
             let batches = read_record_batch(file_path)?;
             total_batches.push(batches);
         }
